@@ -71,8 +71,9 @@ Elementos identificados no layout:
 - **Imagem do ataque/skill** em execução
 - **Nomes das skills** do personagem (botões de ação)
 - **Imagem do inimigo** e **skills do inimigo**
-- **Três barras `100/100`**: HP do personagem, MP do personagem e HP do inimigo
-  *(o protótipo mostra três; confirmar no Figma se a terceira é HP inimigo ou outro recurso)*
+- **Três personagens** em zigue-zague à esquerda, cada um com sua barra `100/100` (HP) acima do sprite e **3 skills** abaixo
+  *(o protótipo mostra três blocos `100/100`, um por personagem; o MP aparece numa linha menor sob o sprite)*
+- Clicar numa skill abre o **painel central** da skill (editar nome/imagem e usar)
 
 Comportamento:
 - Turno do jogador: habilita os botões de skill; skill sem MP suficiente (`cost > mp`) fica desabilitada.
@@ -123,6 +124,9 @@ Não consta no protótipo exibido nos PDFs; layout a definir.
 | `CampoTexto`     | Input de nome padronizado                                                      |
 | `BarraDeTurno`   | Indica de quem é o turno atual                                                 |
 | `ConfirmaModal`  | Confirmação para resetar run                                                   |
+| `Modal`          | Janela base (fundo, Esc para fechar) usada pelos painéis e pela confirmação    |
+| `SkillPainel`    | Nome editável + imagem + efeito somente leitura (skill.pdf); usado no modal da batalha e em `/skill/[id]` |
+| `PersonagemPainel` | Edita nome e sprites `idle`/`act`/`down` do personagem                       |
 | `AuthProvider`   | Contexto de conta logada                                                       |
 | `RunProvider`    | Contexto da run ativa (personagem, inimigos, turno)                            |
 
@@ -140,6 +144,8 @@ Endpoints sugeridos, a alinhar com os `routes` do backend:
 | Resetar run               | `POST /runs/:id/resetar`          | UC006    |
 | Estado da run             | `GET /runs/:id`                   | UC005    |
 | Criar inimigo (upload)    | `POST /enemies` (multipart)       | UC003    |
+| Buscar inimigo por tipo   | `GET /enemies?tipo=<tipo>`        | RF003    |
+| Buscar skill              | `GET /skills/:id`                 | RF001    |
 | Editar skill              | `PATCH /skills/:id` (multipart)   | RF001    |
 | Editar personagem         | `PATCH /personagens/:id` (multipart) | RF001 |
 | Usar skill / avançar turno| `POST /runs/:id/turno`            | RF006    |
@@ -151,69 +157,7 @@ Observações:
 
 ---
 
-# Estrutura de Arquivos Proposta
-
-```
-C:.
-│   scopo.md
-│
-└───frontend
-    │   .env.local                      (NEXT_PUBLIC_API_URL)
-    │   .gitignore
-    │   jsconfig.json
-    │   next.config.mjs                 (domínio das imagens do backend)
-    │   package.json
-    │   README.md
-    │
-    ├───public
-    │       placeholder.png             (imagem padrão quando não há upload)
-    │
-    └───src
-        ├───app
-        │   │   favicon.ico
-        │   │   globals.css
-        │   │   layout.js               (providers e estrutura base)
-        │   │   page.js                 (redirecionamento inicial)
-        │   │
-        │   ├───login/page.js
-        │   ├───cadastro/page.js
-        │   ├───runs/page.js
-        │   ├───run/[runId]/page.js     (Batalha)
-        │   ├───inimigo/novo/page.js
-        │   └───skill/[skillId]/page.js
-        │
-        ├───components
-        │       Sprite.js
-        │       BarraStatus.js
-        │       SkillBotao.js
-        │       UploadImagem.js
-        │       CampoTexto.js
-        │       BarraDeTurno.js
-        │       ConfirmaModal.js
-        │
-        ├───context
-        │       AuthContext.js
-        │       RunContext.js
-        │
-        ├───services
-        │       api.js                  (fetch base + tratamento de erro)
-        │       conta.service.js
-        │       run.service.js
-        │       enemy.service.js
-        │       personagem.service.js
-        │       skill.service.js
-        │
-        ├───hooks
-        │       useBatalha.js           (turnos, animações, estado dos sprites)
-        │       useUpload.js
-        │
-        └───utils
-                imagem.js               (validação de tipo/tamanho, URL final)
-```
-
----
-
-### Estrutura de Arquivos REAL
+## Estrutura de Arquivos Proposta
 
 ```
 C:.
@@ -238,7 +182,6 @@ C:.
     │       
     └───src
         ├───app
-        │   │   favicon.ico
         │   │   globals.css
         │   │   layout.js
         │   │   page.js
@@ -255,6 +198,7 @@ C:.
         │   │       
         │   ├───run
         │   │   └───[runId]
+        │   │           batalha.module.css
         │   │           page.js
         │   │           
         │   ├───runs
@@ -267,11 +211,18 @@ C:.
         ├───components
         │       BarraDeTurno.js
         │       BarraStatus.js
+        │       BarraStatus.module.css
         │       CampoTexto.js
         │       ConfirmaModal.js
+        │       Modal.js
+        │       PersonagemPainel.js
         │       SkillBotao.js
+        │       SkillBotao.module.css
+        │       SkillPainel.js
         │       Sprite.js
+        │       Sprite.module.css
         │       UploadImagem.js
+        │       UploadImagem.module.css
         │       
         ├───context
         │       AuthContext.js
@@ -299,7 +250,7 @@ Arquivos `public/file.svg`, `globe.svg`, `next.svg`, `vercel.svg` e `window.svg`
 
 ## Pontos em Aberto
 
-- Terceira barra `100/100` do protótipo: confirmar o que representa.
+- Os três `100/100` do protótipo foram tratados como o HP de cada um dos três personagens; confirmar se o backend terá três personagens por run (e `hpMax`/`mpMax`).
 - O cadastro do backend (UC001) cita "nome e senha", mas a entidade Conta também tem `email`: definir se o formulário pede e-mail.
 - Inimigo no backend não possui `hp`, `mp` nem `img_down`: definir como a barra do inimigo e a derrota dele aparecem na tela.
 - Layouts de login, cadastro e menu de runs ainda não existem no protótipo.

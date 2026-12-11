@@ -1,0 +1,35 @@
+.slot {
+  --tamanho: clamp(88px, 15vw, 140px);
+  position: relative;
+  display: block;
+  width: var(--tamanho);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  background: var(--amarelo);
+  overflow: hidden;
+  transition: transform 160ms ease, filter 300ms ease;
+}
+button.slot { cursor: pointer; }
+button.slot:hover { transform: translateY(-2px); }
+
+.amarelo { background: var(--amarelo); }
+.laranja { background: var(--laranja); }
+.grande { --tamanho: clamp(170px, 30vw, 300px); }
+
+.imagem {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: auto;
+  user-select: none;
+}
+
+/* Responde a uma ação: o sprite avança um pouco */
+.act { transform: translateX(14px) scale(1.04); }
+.down { filter: grayscale(1) brightness(0.7); transform: rotate(-8deg) translateY(6px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .slot { transition: none; }
+  .act, .down { transform: none; }
+}

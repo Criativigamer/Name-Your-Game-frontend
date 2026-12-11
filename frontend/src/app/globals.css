@@ -1,26 +1,160 @@
-@import "tailwindcss";
-
+/* Cores tiradas do protótipo (Figma): amarelo = personagem, laranja = inimigo,
+   azul = skills do jogador, azul claro = skills do inimigo, verde = HP. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --amarelo: #fff82a;
+  --amarelo-tela: #ffea00;
+  --laranja: #f05716;
+  --azul: #2548ff;
+  --azul-claro: #5a8bff;
+  --verde: #1f7a1f;
+  --cinza: #d9d9d9;
+  --cinza-medio: #999999;
+  --cinza-escuro: #808080;
+  --tinta: #111111;
+  --papel: #ffffff;
+  --perigo: #c62828;
+  --foco: #111111;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--papel);
+  color: var(--tinta);
+  font-family: var(--font-corpo), system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.45;
 }
+
+a { color: inherit; }
+h1, h2 { margin: 0; line-height: 1.1; }
+p { margin: 0; }
+:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+
+.visualmente-oculto {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+
+/* ---------- layout de páginas ---------- */
+.centro { display: grid; place-items: center; align-content: center; gap: 1rem; min-height: 100dvh; padding: 1rem; }
+.pagina { display: grid; align-content: start; gap: 1rem; max-width: 720px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+.cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.titulo-pixel { font-family: var(--font-pixel), monospace; font-size: 1.6rem; font-weight: 700; }
+
+.cartao { display: grid; gap: 0.9rem; width: min(100%, 380px); padding: 1.5rem; background: var(--cinza); }
+.cartao--skill { width: min(100%, 460px); }
+
+/* ---------- botões, avisos ---------- */
+.botao {
+  display: inline-block;
+  padding: 0.55rem 1rem;
+  border: 2px solid var(--tinta);
+  background: var(--papel);
+  color: var(--tinta);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.botao:hover:not(:disabled) { background: var(--cinza); }
+.botao--primario { background: var(--azul); border-color: var(--azul); color: #fff; }
+.botao--primario:hover:not(:disabled) { background: #1a37cc; }
+.botao--perigo { background: var(--perigo); border-color: var(--perigo); color: #fff; }
+.botao--perigo:hover:not(:disabled) { background: #9f1f1f; }
+.botao:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
+.erro { color: var(--perigo); font-weight: 600; }
+.aviso { font-size: 0.9rem; }
+
+/* ---------- campos de texto ---------- */
+.campo { display: grid; gap: 0.25rem; }
+.campo label { font-weight: 600; }
+.campo input {
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  border: 2px solid transparent;
+  background: var(--papel);
+  color: var(--tinta);
+  font: inherit;
+}
+.campo input:focus-visible { border-color: var(--tinta); outline: none; }
+
+/* "Nome: [______]" na mesma linha (tela Novo Inimigo) */
+.campo--linha { grid-template-columns: auto 1fr; align-items: center; gap: 0.6rem; }
+.campo--linha label { font-size: clamp(1.2rem, 3vw, 1.6rem); font-weight: 400; }
+.campo--linha input { background: var(--cinza); padding: 0.8rem; font-size: 1.1rem; }
+
+/* ---------- modal ---------- */
+.modal-fundo {
+  position: fixed; inset: 0; z-index: 10;
+  display: grid; place-items: center;
+  padding: 1rem;
+  background: rgb(0 0 0 / 0.35);
+}
+.modal-painel {
+  display: grid; gap: 0.9rem;
+  width: 100%; max-height: 92dvh; overflow-y: auto;
+  padding: 1rem;
+  background: var(--cinza);
+  animation: abrir 160ms ease-out;
+}
+.modal-titulo { font-family: var(--font-pixel), monospace; font-size: 1.2rem; }
+@keyframes abrir { from { transform: translateY(8px); opacity: 0; } }
+
+/* ---------- painel de skill / personagem (skill.pdf) ---------- */
+.skill-painel { display: grid; gap: 0.75rem; }
+.skill-painel .campo input { font-size: 1.1rem; font-weight: 600; }
+
+/* efeito da skill: faixa cinza escura, somente leitura */
+.skill-painel__efeito {
+  display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem;
+  margin: 0; padding: 0.8rem;
+  background: var(--cinza-medio);
+}
+.skill-painel__efeito div { display: flex; gap: 0.4rem; }
+.skill-painel__efeito dt { font-weight: 400; }
+.skill-painel__efeito dd { margin: 0; font-weight: 700; }
+.skill-painel__efeito p { flex-basis: 100%; }
+
+/* ---------- barra de turno ---------- */
+.barra-turno {
+  padding: 0.35rem 0.9rem;
+  color: #fff;
+  font-family: var(--font-pixel), monospace;
+  font-weight: 700;
+}
+.barra-turno--jogador { background: var(--azul); }
+.barra-turno--inimigo { background: #b33e0c; }
+.barra-turno--fim { background: var(--tinta); }
+
+/* ---------- lista de runs ---------- */
+.lista-runs { display: grid; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+.lista-runs__item {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;
+  padding: 0.8rem 1rem;
+  background: var(--cinza);
+}
+.lista-runs__item > div:first-child { display: grid; gap: 0.15rem; }
+.selo { justify-self: start; padding: 0 0.5rem; background: var(--tinta); color: #fff; font-size: 0.8rem; }
+.selo--ativa { background: var(--verde); }
+.selo--resetada { background: var(--cinza-escuro); }
+
+/* ---------- tela Novo Inimigo (edit.pdf) ---------- */
+.tela-inimigo { min-height: 100dvh; padding: clamp(0.75rem, 3vw, 2rem); background: var(--amarelo-tela); }
+.inimigo-form { display: grid; gap: 0.9rem; max-width: 900px; margin: 0 auto; }
+.inimigo-form__titulo {
+  justify-self: center;
+  padding: 0.2rem 1.5rem;
+  background: #fffafa;
+  font-size: clamp(2rem, 6vw, 3.4rem);
+  font-weight: 400;
+}
+.inimigo-form__bloco { display: grid; gap: 0.6rem; padding: 0.7rem; background: var(--cinza-escuro); }
+.inimigo-form__rotulo { font-size: clamp(1.2rem, 3vw, 1.6rem); font-weight: 400; }
+.inimigo-form .acoes { justify-content: space-between; }
+
+@media (prefers-reduced-motion: reduce) { .modal-painel { animation: none; } }

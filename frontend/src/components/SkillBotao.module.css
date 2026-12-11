@@ -1,0 +1,29 @@
+.botao {
+  --deslocamento: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: clamp(120px, 17vw, 168px);
+  min-height: 2.1rem;
+  margin-left: calc(var(--deslocamento) * 1.4rem);
+  padding: 0.3rem 0.6rem;
+  border: 0;
+  color: #fff;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 140ms ease, filter 140ms ease;
+}
+.botao:hover:not(:disabled) { transform: translateX(4px); }
+.botao:disabled { cursor: wait; }
+
+.personagem { background: var(--azul); }
+.inimigo { background: var(--azul-claro); width: 100%; margin-left: 0; }
+.indisponivel { filter: saturate(0.2) brightness(1.15); }
+
+.icone { width: 1.4rem; height: 1.4rem; object-fit: contain; flex: none; background: rgb(255 255 255 / 0.25); }
+.nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) { .botao { transition: none; } }

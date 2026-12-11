@@ -1,0 +1,21 @@
+.barra { display: grid; gap: 2px; width: 100%; }
+
+.texto {
+  font-family: var(--font-pixel), monospace;
+  font-weight: 700;
+  line-height: 1;
+}
+.rotulo { opacity: 0.7; }
+
+.hp { color: var(--verde); }
+.hp .texto { font-size: 1.25rem; }
+.hp .preenchido { background: var(--verde); }
+
+.mp { color: var(--azul); }
+.mp .texto { font-size: 0.8rem; }
+.mp .preenchido { background: var(--azul); }
+
+.trilho { display: block; height: 4px; background: var(--cinza); }
+.preenchido { display: block; height: 100%; transition: width 400ms ease; }
+
+@media (prefers-reduced-motion: reduce) { .preenchido { transition: none; } }

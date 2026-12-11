@@ -1,16 +1,18 @@
+/** Libera o domínio do backend caso as imagens passem a usar next/image. */
+const apiUrl = new URL(process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3333");
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
-  reactCompiler: true,
-  turbopack: {
-    rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
+  reactStrictMode: true,
+  images: {
+    remotePatterns: [
+      {
+        protocol: apiUrl.protocol.replace(":", ""),
+        hostname: apiUrl.hostname,
+        port: apiUrl.port,
+        pathname: "/uploads/**",
       },
-    },
+    ],
   },
 };
 
