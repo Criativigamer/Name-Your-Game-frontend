@@ -10,7 +10,7 @@ import CampoTexto from "@/components/CampoTexto";
 export default function Cadastro() {
   const { cadastrar } = useAuth();
   const router = useRouter();
-  const [nome, setNome] = useState("");
+  const [userName, setuserName] = useState("");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState(null);
@@ -26,7 +26,7 @@ export default function Cadastro() {
     setEnviando(true);
     setErro(null);
     try {
-      await cadastrar({ nome: nome.trim(), email: email.trim(), senha });
+      await cadastrar({ userName: userName.trim(), email: email.trim(), senha: senha });
       router.replace("/runs");
     } catch (e) {
       setErro(e.message);
@@ -39,7 +39,7 @@ export default function Cadastro() {
     <main className="centro">
       <form className="cartao" onSubmit={enviar}>
         <h1 className="titulo-pixel">Criar conta</h1>
-        <CampoTexto rotulo="Nome" valor={nome} onChange={setNome} autoComplete="username" required />
+        <CampoTexto rotulo="Nome" valor={userName} onChange={setuserName} autoComplete="username" required />
         <CampoTexto rotulo="E-mail" valor={email} onChange={setEmail} type="email" autoComplete="email" required />
         <CampoTexto rotulo="Senha" valor={senha} onChange={setSenha} type="password" autoComplete="new-password" required />
         {erro && <p className="erro" role="alert">{erro}</p>}
