@@ -1,8 +1,8 @@
 import { api } from "./api";
 
 /** UC001 — cria a conta. Retorna { conta, token? }. */
-export function cadastrar({ nome, email, senha }) {
-  return api("/conta/cadastro", { metodo: "POST", corpo: { nome, email, senha } });
+export function cadastrar({ userName, email, senha }) {
+  return api("/conta/cadastro", { metodo: "POST", corpo: { userName, email, senha } });
 }
 
 /** UC002 — autentica. Retorna { conta, token? }. */
