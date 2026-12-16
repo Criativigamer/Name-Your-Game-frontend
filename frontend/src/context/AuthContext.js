@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { definirToken, registrarNaoAutorizado } from "@/services/api";
 import * as contaService from "@/services/conta.service";
@@ -8,45 +8,60 @@ import * as contaService from "@/services/conta.service";
 const CHAVE = "nyg:sessao";
 const AuthContext = createContext(null);
 
-/** Lê a sessão salva no navegador ({ conta, token } ou null). */
-function lerSessao() {
+const SERVIDOR = Object.freeze({ pronto: false, conta: null, token: null });
+let snapshotCliente = null;
+const ouvintes = new Set();
+
+function emitir() {
+  for (const fn of ouvintes) fn();
+}
+
+function lerSnapshotCliente() {
+  if (snapshotCliente) return snapshotCliente;
+  let salvo = null;
   try {
-    return JSON.parse(window.localStorage.getItem(CHAVE));
+    salvo = JSON.parse(window.localStorage.getItem(CHAVE));
   } catch {
-    return null;
+    salvo = null;
   }
+  const conta = salvo?.conta ?? null;
+  const token = salvo?.token ?? null;
+  definirToken(token);
+  snapshotCliente = Object.freeze({ pronto: true, conta, token });
+  return snapshotCliente;
+}
+
+function atualizarSessao(novaConta, novoToken) {
+  definirToken(novoToken);
+  if (novaConta) {
+    window.localStorage.setItem(CHAVE, JSON.stringify({ conta: novaConta, token: novoToken }));
+  } else {
+    window.localStorage.removeItem(CHAVE);
+  }
+  snapshotCliente = Object.freeze({ pronto: true, conta: novaConta, token: novoToken });
+  emitir();
+}
+
+function assinar(callback) {
+  ouvintes.add(callback);
+  return () => ouvintes.delete(callback);
 }
 
 /** Contexto da conta logada: cadastrar, entrar, sair (RFF001 / RFF006). */
 export function AuthProvider({ children }) {
-  const [conta, setConta] = useState(null);
-  const [pronto, setPronto] = useState(false); // false até restaurar a sessão
+  const { conta, pronto } = useSyncExternalStore(assinar, lerSnapshotCliente, () => SERVIDOR);
 
-  // Restaura a sessão ao abrir o site
-  useEffect(() => {
-    const sessao = lerSessao();
-    if (sessao?.conta) {
-      setConta(sessao.conta);
-      definirToken(sessao.token);
-    }
-    setPronto(true);
-  }, []);
-
-  /** Salva a sessão em memória e no navegador. */
   const iniciarSessao = useCallback((dados) => {
     const novaConta = dados.conta ?? dados;
     const novoToken = dados.token ?? null;
-    definirToken(novoToken);
-    setConta(novaConta);
-    window.localStorage.setItem(CHAVE, JSON.stringify({ conta: novaConta, token: novoToken }));
+    atualizarSessao(novaConta, novoToken);
   }, []);
 
-  /** UCF001 — cria a conta e já entra nela. */
+  /** UCF001 — cria a conta (backend já devolve { conta, token }). */
   const cadastrar = useCallback(
     async (campos) => {
       const dados = await contaService.cadastrar(campos);
-      // Backends que não devolvem sessão no cadastro: faz o login em seguida
-      iniciarSessao(dados?.conta ? dados : await contaService.entrar(campos));
+      iniciarSessao(dados);
     },
     [iniciarSessao]
   );
@@ -57,14 +72,12 @@ export function AuthProvider({ children }) {
     [iniciarSessao]
   );
 
-  /** RFF006 — limpa token, conta e sessão salva (o RunProvider limpa a run sozinho). */
+  /** RFF006 — limpa token, conta e sessão salva. */
   const sair = useCallback(() => {
-    definirToken(null);
-    setConta(null);
-    window.localStorage.removeItem(CHAVE);
+    atualizarSessao(null, null);
   }, []);
 
-  // Se o backend responder 401 em qualquer requisição, a sessão acabou
+  // Se o backend responder 401 em rota protegida, a sessão acabou
   const router = useRouter();
   useEffect(() => {
     registrarNaoAutorizado(() => {

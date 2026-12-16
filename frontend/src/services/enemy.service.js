@@ -10,7 +10,10 @@ export async function buscarPorTipo(tipo, sinal) {
   }
 }
 
-/** UC003 — cria o inimigo (multipart). Sem imagens, o backend reutiliza as do tipo. */
+/**
+ * UC003 / RF003 — salva a personalização do tipo na conta (multipart) e atualiza
+ * o inimigo ativo da run caso seja do mesmo tipo.
+ */
 export function criar({ runId, nome, tipo, imgIdle, imgAct }) {
   return api("/enemies", {
     metodo: "POST",
@@ -18,6 +21,18 @@ export function criar({ runId, nome, tipo, imgIdle, imgAct }) {
       run_id: runId,
       nome,
       tipo,
+      img_idle: imgIdle,
+      img_act: imgAct,
+    }),
+  });
+}
+
+/** RF001 — atualiza nome e/ou sprites (img_idle, img_act) de um inimigo existente na batalha. */
+export function atualizar(id, { nome, imgIdle, imgAct }) {
+  return api(`/enemies/${id}`, {
+    metodo: "PATCH",
+    corpo: criarFormData({
+      nome,
       img_idle: imgIdle,
       img_act: imgAct,
     }),

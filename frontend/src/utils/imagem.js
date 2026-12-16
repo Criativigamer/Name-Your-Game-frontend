@@ -1,7 +1,7 @@
 import { API_URL } from "@/services/api";
 
 export const TIPOS_PERMITIDOS = ["image/png", "image/jpeg", "image/gif", "image/webp"];
-export const TAMANHO_MAXIMO_MB = 5;
+export const TAMANHO_MAXIMO_MB = 2;
 export const PLACEHOLDER = "/placeholder.png";
 
 /** RNFF004 — valida tipo e tamanho antes do envio. Retorna { ok, erro? }. */

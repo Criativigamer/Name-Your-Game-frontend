@@ -59,7 +59,10 @@ async function lerCorpo(resposta) {
  * fetch base: monta URL, headers, credenciais (RFF006) e trata erros.
  * `corpo` pode ser um objeto (vira JSON) ou FormData (multipart).
  */
-export async function api(caminho, { metodo = "GET", corpo, sinal } = {}) {
+export async function api(
+  caminho,
+  { metodo = "GET", corpo, sinal, ignorarNaoAutorizado = false } = {}
+) {
   const headers = {};
   let body;
 
@@ -88,7 +91,7 @@ export async function api(caminho, { metodo = "GET", corpo, sinal } = {}) {
   const dados = await lerCorpo(resposta);
 
   if (!resposta.ok) {
-    if (resposta.status === 401) aoNaoAutorizado?.();
+    if (resposta.status === 401 && !ignorarNaoAutorizado) aoNaoAutorizado?.();
     const mensagem =
       dados?.erro ?? dados?.error ?? dados?.mensagem ?? dados?.message ?? `Erro ${resposta.status}`;
     throw new ApiError(mensagem, resposta.status, dados);
