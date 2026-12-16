@@ -41,7 +41,15 @@ export default function Sprite({
   const imagem = (
     // <img> comum: URLs blob/uploads dinâmicos e troca rápida de estados
     // eslint-disable-next-line @next/next/no-img-element
-    <img className={css.imagem} src={src} alt={alt} draggable={false} onError={() => setFalhou(caminho)} />
+    <img
+      className={css.imagem}
+      src={src}
+      alt={alt}
+      draggable={false}
+      onError={() => {
+        if (src !== PLACEHOLDER) setFalhou(caminho);
+      }}
+    />
   );
 
   if (onClick) {

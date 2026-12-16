@@ -24,9 +24,11 @@ export function turnoDe(run) {
   return (run.turnoAtual ?? 0) % 2 === 0 ? "personagem" : "inimigo";
 }
 
-/** Fim da run quando todos os personagens estão com HP 0. */
+/** Fim da run: prioriza `run.resultado` vindo do backend ("vitoria" | "derrota" | null). */
 export function resultadoDaRun(run) {
-  const personagens = run?.personagens ?? [];
+  if (!run) return null;
+  if (run.resultado === "vitoria" || run.resultado === "derrota") return run.resultado;
+  const personagens = run.personagens ?? [];
   if (personagens.length > 0 && personagens.every((p) => p.hp <= 0)) return "derrota";
   return null;
 }
@@ -67,8 +69,18 @@ export function mesclarPersonagem(run, personagemNovo) {
   };
 }
 
+/** Devolve uma cópia da run com o inimigo atualizado. */
+export function mesclarInimigo(run, inimigoNovo) {
+  if (!run.inimigo || run.inimigo.id !== inimigoNovo.id) return run;
+  return {
+    ...run,
+    inimigo: { ...run.inimigo, ...inimigoNovo, skills: run.inimigo.skills },
+  };
+}
+
 /** RFF007 — decide se a skill pode ser usada agora e, se não, por quê. */
 export function podeUsarSkill({ run, personagem, skill, ocupado }) {
+  if (run?.status && run.status !== "ativa") return { ok: false, motivo: "Esta run não está ativa." };
   if (resultadoDaRun(run)) return { ok: false, motivo: "A run terminou." };
   if (ocupado) return { ok: false, motivo: "Aguarde a ação terminar." };
   if (turnoDe(run) !== "personagem") return { ok: false, motivo: "Não é a sua vez." };
@@ -80,10 +92,10 @@ export function podeUsarSkill({ run, personagem, skill, ocupado }) {
 /* ---------- hook principal da tela de batalha ---------- */
 
 /**
- * Orquestra a batalha: carrega a run, controla qual skill está aberta,
- * envia o turno e anima as ações devolvidas pelo backend (sprites act/down).
+ * Orquestra a batalha: aguarda autenticação (`habilitado`), carrega a run,
+ * controla modais de edição e anima as ações devolvidas pelo backend.
  */
-export function useBatalha(runId) {
+export function useBatalha(runId, { habilitado = true } = {}) {
   const { run, definirRun } = useRun();
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState(null);
@@ -91,8 +103,8 @@ export function useBatalha(runId) {
   const [animacao, setAnimacao] = useState(null); // { lado, atorId, skillImg }
   const [skillAberta, setSkillAberta] = useState(null); // { skill, dono, lado }
   const [personagemAberto, setPersonagemAberto] = useState(null);
+  const [inimigoAberto, setInimigoAberto] = useState(null);
 
-  // Evita setState depois que a tela foi fechada no meio de uma animação
   const ativo = useRef(true);
   useEffect(() => {
     ativo.current = true;
@@ -101,11 +113,11 @@ export function useBatalha(runId) {
     };
   }, []);
 
-  // Descarta uma run antiga de outro id guardada no contexto
   const runAtual = run && String(run.id) === String(runId) ? run : null;
 
   /** Busca o estado da run no backend. */
   const carregar = useCallback(async () => {
+    if (!runId) return;
     setCarregando(true);
     setErro(null);
     try {
@@ -118,9 +130,28 @@ export function useBatalha(runId) {
     }
   }, [runId, definirRun]);
 
+  // Só carrega depois que AuthProvider restaurou o token (evita 401 no F5)
   useEffect(() => {
-    carregar();
-  }, [carregar]);
+    if (!habilitado || !runId) return;
+    let cancelado = false;
+    runService
+      .obter(runId)
+      .then((dados) => {
+        if (!cancelado && ativo.current) {
+          definirRun(dados);
+          setErro(null);
+        }
+      })
+      .catch((e) => {
+        if (!cancelado && ativo.current) setErro(e.message);
+      })
+      .finally(() => {
+        if (!cancelado && ativo.current) setCarregando(false);
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [habilitado, runId, definirRun]);
 
   // RNFF003 — pré-carrega todas as imagens da run
   useEffect(() => {
@@ -131,13 +162,13 @@ export function useBatalha(runId) {
     );
   }, [runAtual]);
 
-  /** Abre o painel de uma skill (para editar ou usar). */
   const abrirSkill = useCallback((skill, dono, lado) => setSkillAberta({ skill, dono, lado }), []);
   const fecharSkill = useCallback(() => setSkillAberta(null), []);
   const abrirPersonagem = useCallback((personagem) => setPersonagemAberto(personagem), []);
   const fecharPersonagem = useCallback(() => setPersonagemAberto(null), []);
+  const abrirInimigo = useCallback((inimigo) => setInimigoAberto(inimigo), []);
+  const fecharInimigo = useCallback(() => setInimigoAberto(null), []);
 
-  /** Atualiza a run local depois de salvar uma skill editada. */
   const aoSalvarSkill = useCallback(
     (skillNova) => {
       definirRun((atual) => (atual ? mesclarSkill(atual, skillNova) : atual));
@@ -146,11 +177,18 @@ export function useBatalha(runId) {
     [definirRun]
   );
 
-  /** Atualiza a run local depois de salvar um personagem editado. */
   const aoSalvarPersonagem = useCallback(
     (personagemNovo) => {
       definirRun((atual) => (atual ? mesclarPersonagem(atual, personagemNovo) : atual));
       setPersonagemAberto(null);
+    },
+    [definirRun]
+  );
+
+  const aoSalvarInimigo = useCallback(
+    (inimigoNovo) => {
+      definirRun((atual) => (atual ? mesclarInimigo(atual, inimigoNovo) : atual));
+      setInimigoAberto(null);
     },
     [definirRun]
   );
@@ -213,13 +251,18 @@ export function useBatalha(runId) {
     animacao,
     skillAberta,
     personagemAberto,
+    inimigoAberto,
     carregar,
+    definirRun,
     abrirSkill,
     fecharSkill,
     abrirPersonagem,
     fecharPersonagem,
+    abrirInimigo,
+    fecharInimigo,
     aoSalvarSkill,
     aoSalvarPersonagem,
+    aoSalvarInimigo,
     usarSkill,
     podeUsar: (personagem, skill) => podeUsarSkill({ run: runAtual, personagem, skill, ocupado }),
   };

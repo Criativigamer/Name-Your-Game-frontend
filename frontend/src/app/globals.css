@@ -129,7 +129,24 @@ p { margin: 0; }
 }
 .barra-turno--jogador { background: var(--azul); }
 .barra-turno--inimigo { background: #b33e0c; }
+.barra-turno--vitoria { background: var(--verde); }
 .barra-turno--fim { background: var(--tinta); }
+
+.banner-fim {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.9rem 1.1rem;
+  background: var(--cinza);
+  border: 2px solid var(--tinta);
+}
+.banner-fim--vitoria { border-color: var(--verde); }
+.banner-fim--derrota { border-color: var(--perigo); }
+
+.atalhos-tipo { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
 /* ---------- lista de runs ---------- */
 .lista-runs { display: grid; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }

@@ -9,44 +9,58 @@ import { gerarTipo } from "@/utils/imagem";
 import CampoTexto from "@/components/CampoTexto";
 import UploadImagem from "@/components/UploadImagem";
 
-/** Formulário "New Enemy" (UCF003): Nome + Aparência, reaproveitando tipos já enviados (RFF004). */
+const TIPOS_CATALOGO = [
+  { codigo: "slime", rotulo: "Slime (Onda 1)" },
+  { codigo: "goblin", rotulo: "Goblin (Onda 2)" },
+  { codigo: "esqueleto", rotulo: "Esqueleto (Onda 3)" },
+];
+
+/**
+ * Formulário "New Enemy" (UCF003 / RF003):
+ * Salva o template de personalização do tipo na conta (reutilizado automaticamente nas ondas)
+ * e atualiza o inimigo ativo na run caso ele seja do mesmo tipo.
+ */
 function FormularioInimigo() {
   const { liberado } = useProtegido();
   const router = useRouter();
   const runId = useSearchParams().get("runId");
 
+  const [tipoSelecionado, setTipoSelecionado] = useState("slime");
   const [nome, setNome] = useState("");
   const [imgIdle, setImgIdle] = useState(null);
   const [imgAct, setImgAct] = useState(null);
-  const [existente, setExistente] = useState(null); // inimigo do mesmo tipo já enviado
+  const [buscaExistente, setBuscaExistente] = useState({ tipo: null, dados: null });
   const [erro, setErro] = useState(null);
   const [enviando, setEnviando] = useState(false);
 
-  const tipo = gerarTipo(nome);
+  const tipo = tipoSelecionado || gerarTipo(nome);
+  const existente = buscaExistente.tipo === tipo ? buscaExistente.dados : null;
 
-  // RFF004 — depois de 400 ms sem digitar, procura um inimigo do mesmo tipo
+  // RFF004 — procura um template já salvo na conta para este tipo
   useEffect(() => {
-    setExistente(null);
     if (!liberado || !tipo) return;
     const controle = new AbortController();
     const espera = setTimeout(async () => {
       try {
-        setExistente(await enemyService.buscarPorTipo(tipo, controle.signal));
+        const achado = await enemyService.buscarPorTipo(tipo, controle.signal);
+        setBuscaExistente({ tipo, dados: achado });
       } catch {
-        /* a busca é só um atalho; falhas não bloqueiam o cadastro */
+        /* a busca é só um atalho; falhas não bloqueiam o salvamento */
       }
-    }, 400);
+    }, 300);
     return () => {
       clearTimeout(espera);
       controle.abort();
     };
   }, [tipo, liberado]);
 
-  /** Cria o inimigo. Com tipo já existente, não exige novo upload. */
   async function enviar(evento) {
     evento.preventDefault();
-    if (!nome.trim()) return setErro("Dê um nome ao inimigo.");
-    if (!imgIdle && !existente) return setErro("Envie a aparência do inimigo.");
+    if (!runId) return setErro("Acesse esta tela a partir de uma run para salvar a personalização.");
+    if (!tipo) return setErro("Selecione ou informe um tipo de inimigo.");
+    if (!nome.trim() && !imgIdle && !imgAct && !existente) {
+      return setErro("Informe um nome ou envie uma imagem para personalizar o inimigo.");
+    }
 
     setEnviando(true);
     setErro(null);
@@ -55,11 +69,10 @@ function FormularioInimigo() {
         runId,
         nome: nome.trim(),
         tipo,
-        // Reutilização: o backend usa os assets que já tem para este tipo
-        imgIdle: existente ? null : imgIdle,
-        imgAct: existente ? null : imgAct,
+        imgIdle,
+        imgAct,
       });
-      router.push(runId ? `/run/${runId}` : "/runs");
+      router.push(`/run/${runId}`);
     } catch (e) {
       setErro(e.message);
     } finally {
@@ -74,31 +87,63 @@ function FormularioInimigo() {
       <form className="inimigo-form" onSubmit={enviar}>
         <h1 className="inimigo-form__titulo">New Enemy</h1>
 
+        <p className="aviso">
+          A personalização salva o modelo deste tipo na sua conta (reutilizado automaticamente nas próximas ondas)
+          e atualiza imediatamente o inimigo ativo caso ele seja do mesmo tipo.
+        </p>
+
         <section className="inimigo-form__bloco">
-          <CampoTexto rotulo="Nome:" variante="linha" valor={nome} onChange={setNome} maxLength={30} required />
+          <span className="inimigo-form__rotulo">Tipo de inimigo:</span>
+          <div className="atalhos-tipo">
+            {TIPOS_CATALOGO.map((t) => (
+              <button
+                key={t.codigo}
+                type="button"
+                className={`botao ${tipoSelecionado === t.codigo ? "botao--primario" : ""}`}
+                onClick={() => setTipoSelecionado(t.codigo)}
+              >
+                {t.rotulo}
+              </button>
+            ))}
+          </div>
+          <CampoTexto
+            rotulo="Nome:"
+            variante="linha"
+            valor={nome}
+            onChange={setNome}
+            maxLength={40}
+            placeholder={existente?.nome ? `Atual: ${existente.nome}` : "Nome personalizado"}
+          />
         </section>
 
         <section className="inimigo-form__bloco">
           <h2 className="inimigo-form__rotulo">Aparência:</h2>
-          {existente ? (
-            <>
-              <UploadImagem key="existente" rotulo="Aparência" atual={existente.img_idle} desabilitado />
-              <p className="aviso">
-                Já existe um inimigo “{existente.nome}” neste tipo. A imagem e o nome enviados serão reutilizados.
-              </p>
-            </>
-          ) : (
-            <>
-              <UploadImagem rotulo="Enviar aparência" onChange={setImgIdle} />
-              <UploadImagem rotulo="Imagem de ataque (opcional)" onChange={setImgAct} compacto />
-            </>
+          {existente && (
+            <p className="aviso">
+              Já existe um modelo salvo para “{tipo}” (“{existente.nome}”). Sem novos arquivos, as imagens já salvas serão reutilizadas.
+            </p>
           )}
+          <UploadImagem
+            key={`idle-${tipo}-${existente?.img_idle ?? "none"}`}
+            rotulo="Enviar aparência (idle)"
+            atual={existente?.img_idle}
+            onChange={setImgIdle}
+          />
+          <UploadImagem
+            key={`act-${tipo}-${existente?.img_act ?? "none"}`}
+            rotulo="Imagem de ataque (act — opcional)"
+            atual={existente?.img_act}
+            onChange={setImgAct}
+            compacto
+          />
         </section>
 
         {erro && <p className="erro" role="alert">{erro}</p>}
         <div className="acoes">
           <Link className="botao" href={runId ? `/run/${runId}` : "/runs"}>Cancelar</Link>
-          <button className="botao botao--primario" disabled={enviando}>{enviando ? "Criando…" : "Criar inimigo"}</button>
+          <button className="botao botao--primario" disabled={enviando}>
+            {enviando ? "Salvando…" : "Salvar modelo do inimigo"}
+          </button>
         </div>
       </form>
     </main>

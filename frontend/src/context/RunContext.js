@@ -1,25 +1,25 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
 import { useAuth } from "./AuthContext";
 
 const RunContext = createContext(null);
 
 /**
  * Guarda o estado da run ativa (personagens, inimigo, skills, turno).
- * É descartado ao deslogar para nenhum dado vazar entre contas (RFF006).
+ * Ao deslogar, o valor exposto volta imediatamente a null para nenhum dado vazar entre contas (RFF006).
  */
 export function RunProvider({ children }) {
   const { conta } = useAuth();
   const [run, setRun] = useState(null);
 
-  useEffect(() => {
-    if (!conta) setRun(null);
-  }, [conta]);
-
   const valor = useMemo(
-    () => ({ run, definirRun: setRun, limparRun: () => setRun(null) }),
-    [run]
+    () => ({
+      run: conta ? run : null,
+      definirRun: setRun,
+      limparRun: () => setRun(null),
+    }),
+    [conta, run]
   );
   return <RunContext.Provider value={valor}>{children}</RunContext.Provider>;
 }

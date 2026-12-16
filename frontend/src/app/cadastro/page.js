@@ -10,7 +10,7 @@ import CampoTexto from "@/components/CampoTexto";
 export default function Cadastro() {
   const { cadastrar } = useAuth();
   const router = useRouter();
-  const [userName, setuserName] = useState("");
+  const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState(null);
@@ -19,6 +19,10 @@ export default function Cadastro() {
   /** Valida o mínimo no cliente e cria a conta. */
   async function enviar(evento) {
     evento.preventDefault();
+    if (!nome.trim()) {
+      setErro("Informe o nome.");
+      return;
+    }
     if (senha.length < 6) {
       setErro("A senha precisa ter pelo menos 6 caracteres.");
       return;
@@ -26,7 +30,7 @@ export default function Cadastro() {
     setEnviando(true);
     setErro(null);
     try {
-      await cadastrar({ userName: userName.trim(), email: email.trim(), senha: senha });
+      await cadastrar({ nome: nome.trim(), email: email.trim(), senha });
       router.replace("/runs");
     } catch (e) {
       setErro(e.message);
@@ -39,7 +43,7 @@ export default function Cadastro() {
     <main className="centro">
       <form className="cartao" onSubmit={enviar}>
         <h1 className="titulo-pixel">Criar conta</h1>
-        <CampoTexto rotulo="Nome" valor={userName} onChange={setuserName} autoComplete="username" required />
+        <CampoTexto rotulo="Nome" valor={nome} onChange={setNome} autoComplete="username" maxLength={40} required />
         <CampoTexto rotulo="E-mail" valor={email} onChange={setEmail} type="email" autoComplete="email" required />
         <CampoTexto rotulo="Senha" valor={senha} onChange={setSenha} type="password" autoComplete="new-password" required />
         {erro && <p className="erro" role="alert">{erro}</p>}

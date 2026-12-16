@@ -2,8 +2,7 @@ import css from "./BarraStatus.module.css";
 
 /**
  * Mostra um valor no formato `atual/máximo` (RFF010) com uma barra fina.
- * tipo: "hp" (verde) ou "mp" (azul). O backend não envia o máximo,
- * então o padrão é 100.
+ * tipo: "hp" (verde) ou "mp" (azul).
  */
 export default function BarraStatus({ tipo = "hp", atual = 0, max = 100 }) {
   const valor = Math.max(0, Math.min(atual, max));

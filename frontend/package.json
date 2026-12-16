@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "lint": "eslint src"
   },
   "dependencies": {
     "next": "^16.5.1",
@@ -13,8 +14,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@tailwindcss/turbopack": "4.3.3",
-    "babel-plugin-react-compiler": "1.0.0",
-    "tailwindcss": "4.3.3"
+    "eslint": "^9.39.0",
+    "eslint-config-next": "^16.5.1"
   }
 }

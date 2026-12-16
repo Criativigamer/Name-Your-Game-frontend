@@ -6,13 +6,9 @@ import CampoTexto from "./CampoTexto";
 import UploadImagem from "./UploadImagem";
 
 /**
- * Painel de uma skill (UCF006), como no protótipo:
- *   nome (editável) → imagem (upload) → efeito (somente leitura).
- * É usado dentro de um <Modal> na batalha e solto na página /skill/[skillId].
- *
- * - aoSalvar(skillAtualizada): chamado depois do PATCH
- * - aoUsar: se existir, mostra o botão "Usar skill"
- * - motivoBloqueio: texto exibido quando a skill não pode ser usada agora
+ * Painel de uma skill (UCF006):
+ *   nome (editável; vazio = padrão do catálogo) → imagem (upload) → efeito (somente leitura).
+ * Usado dentro de um <Modal> na batalha e solto na página /skill/[skillId].
  */
 export default function SkillPainel({ skill, aoSalvar, aoUsar, podeUsar = false, motivoBloqueio, aoFechar }) {
   const [nome, setNome] = useState(skill.nome ?? "");
@@ -22,23 +18,28 @@ export default function SkillPainel({ skill, aoSalvar, aoUsar, podeUsar = false,
 
   const alterado = nome.trim() !== (skill.nome ?? "") || img !== null;
 
-  /** Envia nome/imagem alterados e devolve a skill atualizada ao pai. */
-  async function salvar() {
-    if (!nome.trim()) {
-      setErro("Dê um nome para a skill.");
-      return;
-    }
+  async function enviar(nomeEnvio) {
     setSalvando(true);
     setErro(null);
     try {
-      const resposta = await skillService.atualizar(skill.id, { nome: nome.trim(), img });
+      const resposta = await skillService.atualizar(skill.id, { nome: nomeEnvio, img });
+      const atualizada = resposta?.skill ?? resposta;
       setImg(null);
-      aoSalvar?.({ ...skill, ...(resposta?.skill ?? resposta), nome: resposta?.nome ?? nome.trim() });
+      setNome(atualizada?.nome ?? nomeEnvio);
+      aoSalvar?.({ ...skill, ...atualizada });
     } catch (e) {
       setErro(e.message);
     } finally {
       setSalvando(false);
     }
+  }
+
+  function salvar() {
+    return enviar(nome.trim());
+  }
+
+  function usarPadrao() {
+    return enviar("");
   }
 
   return (
@@ -48,8 +49,8 @@ export default function SkillPainel({ skill, aoSalvar, aoUsar, podeUsar = false,
         ocultarRotulo
         valor={nome}
         onChange={setNome}
-        maxLength={30}
-        placeholder="Nome da skill"
+        maxLength={40}
+        placeholder="Nome da skill (vazio = padrão)"
         className="skill-painel__nome"
       />
 
@@ -73,10 +74,13 @@ export default function SkillPainel({ skill, aoSalvar, aoUsar, podeUsar = false,
 
       <div className="acoes">
         {aoFechar && (
-          <button type="button" className="botao" onClick={aoFechar}>
+          <button type="button" className="botao" onClick={aoFechar} disabled={salvando}>
             Fechar
           </button>
         )}
+        <button type="button" className="botao" onClick={usarPadrao} disabled={salvando}>
+          Nome padrão
+        </button>
         <button type="button" className="botao" onClick={salvar} disabled={!alterado || salvando}>
           {salvando ? "Salvando…" : "Salvar alterações"}
         </button>
